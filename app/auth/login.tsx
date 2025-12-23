@@ -38,13 +38,17 @@ export default function LoginScreen() {
     setLoading(true);
     setError('');
 
-    const { error: signInError } = await signIn(email, password);
+    const { error: signInError, mfaRequired } = await signIn(email, password);
 
     setLoading(false);
 
     if (signInError) {
       setError(signInError);
+    } else if (mfaRequired) {
+      // Rediriger vers la vérification MFA
+      router.replace('/auth/mfa-verification');
     }
+    // Si pas de MFA requis, la redirection se fait automatiquement via RootLayoutNav
   };
 
   return (
@@ -169,7 +173,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   title: {
-    ...typography.largeTitle,
+    ...typography.title,
     marginBottom: spacing.xs,
   },
   subtitle: {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Shield, LogOut, Scan, ArrowUpDown, ArrowDown, ArrowUp, Settings } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../hooks/useAuth';
@@ -14,7 +14,7 @@ export default function DashboardScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, mfaStatus } = useAuth();
   const { isAdmin } = useUserRoles();
   const { getDashboardStats, loading, refresh } = useInventory();
   const stats = getDashboardStats();
@@ -35,7 +35,7 @@ export default function DashboardScreen() {
               onPress={() => router.push('/admin/roles')}
               activeOpacity={0.7}
             >
-              <MaterialCommunityIcons name="shield-crown" size={24} color={colors.primary} />
+              <Shield size={24} color={colors.primary} />
             </TouchableOpacity>
           )}
           <TouchableOpacity
@@ -43,14 +43,14 @@ export default function DashboardScreen() {
             onPress={signOut}
             activeOpacity={0.7}
           >
-            <MaterialCommunityIcons name="logout" size={24} color={colors.danger} />
+            <LogOut size={24} color={colors.danger} />
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.scanButton, { backgroundColor: colors.primary }, shadows.md]}
             onPress={() => router.push('/scanner')}
             activeOpacity={0.8}
           >
-            <MaterialCommunityIcons name="barcode-scan" size={28} color="#ffffff" />
+            <Scan size={28} color="#ffffff" />
           </TouchableOpacity>
         </View>
       </View>
@@ -68,7 +68,7 @@ export default function DashboardScreen() {
               <StatCard
                 title="Produits"
                 value={stats.totalProducts}
-                icon="package-variant"
+                icon="package"
                 iconColor={colors.primary}
               />
             </View>
@@ -93,16 +93,54 @@ export default function DashboardScreen() {
           <StatCard
             title="Valeur Totale du Stock"
             value={`${stats.totalValue.toFixed(2)}€`}
-            icon="currency-eur"
+            icon="euro"
             iconColor={colors.success}
           />
+        </View>
+
+        {/* Section Sécurité MFA */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Sécurité</Text>
+            <TouchableOpacity onPress={() => router.push('/auth/mfa-status')}>
+              <Settings size={20} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.securityCard, { backgroundColor: colors.card }, shadows.sm]}>
+            <View style={styles.securityHeader}>
+              <View style={[styles.securityIcon, { backgroundColor: mfaStatus?.isEnabled ? colors.success : colors.danger }]}>
+                <Shield size={24} color="#ffffff" />
+              </View>
+              <View style={styles.securityInfo}>
+                <Text style={[styles.securityTitle, { color: colors.text }]}>
+                  MFA {mfaStatus?.isEnabled ? 'Activé' : 'Désactivé'}
+                </Text>
+                <Text style={[styles.securitySubtitle, { color: colors.textSecondary }]}>
+                  {mfaStatus?.isEnabled 
+                    ? `Codes restants: ${mfaStatus.backupCodesRemaining}` 
+                    : 'Configurez l\'authentification multi-facteurs'
+                  }
+                </Text>
+              </View>
+            </View>
+            <View style={styles.securityActions}>
+              <TouchableOpacity
+                style={[styles.securityButton, { backgroundColor: colors.primary }]}
+                onPress={() => router.push(mfaStatus?.isEnabled ? '/auth/mfa-status' : '/auth/mfa-setup')}
+              >
+                <Text style={[styles.securityButtonText, { color: '#ffffff' }]}>
+                  {mfaStatus?.isEnabled ? 'Gérer' : 'Configurer'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Mouvements Récents</Text>
           {stats.recentMovements.length === 0 ? (
             <View style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <MaterialCommunityIcons name="swap-vertical" size={48} color={colors.textSecondary} />
+              <ArrowUpDown size={48} color={colors.textSecondary} />
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                 Aucun mouvement enregistré
               </Text>
@@ -121,11 +159,10 @@ export default function DashboardScreen() {
                     styles.movementIcon,
                     { backgroundColor: movement.type === 'in' ? `${colors.success}20` : `${colors.danger}20` }
                   ]}>
-                    <MaterialCommunityIcons
-                      name={movement.type === 'in' ? 'arrow-down' : 'arrow-up'}
-                      size={20}
-                      color={movement.type === 'in' ? colors.success : colors.danger}
-                    />
+                    {movement.type === 'in' ? 
+                      <ArrowDown size={20} color={colors.success} /> :
+                      <ArrowUp size={20} color={colors.danger} />
+                    }
                   </View>
                   <View style={styles.movementContent}>
                     <Text style={[styles.movementType, { color: colors.text }]}>
@@ -159,8 +196,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
     borderBottomWidth: 1,
   },
   headerLeft: {
@@ -182,7 +219,9 @@ const styles = StyleSheet.create({
     ...typography.title,
   },
   subtitle: {
-    ...typography.caption,
+    fontSize: 16,
+    fontWeight: '400',
+    color: '#757575',
     marginTop: 2,
   },
   scanButton: {
@@ -196,21 +235,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: spacing.md,
+    padding: 20,
   },
   statsGrid: {
-    gap: spacing.md,
-    marginBottom: spacing.lg,
+    gap: 18,
+    marginBottom: 24,
   },
   statRow: {
     flexDirection: 'row',
-    gap: spacing.md,
+    gap: 18,
   },
   statHalf: {
     flex: 1,
   },
   section: {
-    marginBottom: spacing.lg,
+    marginBottom: 24,
+    backgroundColor: '#FAFAFA',
+    borderStyle: 'dashed',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 12,
+    padding: 16,
   },
   sectionTitle: {
     ...typography.subtitle,
@@ -259,5 +304,53 @@ const styles = StyleSheet.create({
   },
   movementDate: {
     ...typography.small,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  securityCard: {
+    padding: spacing.lg,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    gap: spacing.md,
+  },
+  securityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  securityIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: borderRadius.md,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  securityInfo: {
+    flex: 1,
+  },
+  securityTitle: {
+    ...typography.subtitle,
+    fontWeight: '600',
+    marginBottom: spacing.xs,
+  },
+  securitySubtitle: {
+    ...typography.caption,
+  },
+  securityActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  securityButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.sm,
+  },
+  securityButtonText: {
+    ...typography.caption,
+    fontWeight: '600',
   },
 });

@@ -3,16 +3,23 @@ import { Session, User } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 import { supabase } from '../services/supabase';
 import { Profile } from '../types';
+import { MFAService, MFAStatus } from '../services/security/MFAService';
 
 interface AuthContextType {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  mfaRequired: boolean;
+  mfaVerified: boolean;
+  mfaStatus: MFAStatus | null;
+  signIn: (email: string, password: string) => Promise<{ error: string | null; mfaRequired?: boolean }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  verifyMFA: (code: string, backupCode?: string) => Promise<boolean>;
+  checkMFAStatus: () => Promise<void>;
+  requiresMFA: () => Promise<boolean>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -22,6 +29,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaVerified, setMfaVerified] = useState(false);
+  const [mfaStatus, setMfaStatus] = useState<MFAStatus | null>(null);
 
   const fetchProfile = async (userId: string) => {
     try {
@@ -62,6 +72,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         fetchProfile(session.user.id);
       } else {
         setProfile(null);
+        setMfaRequired(false);
+        setMfaVerified(false);
+        setMfaStatus(null);
       }
     });
 
@@ -88,6 +101,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       if (error) return { error: error.message };
+      
+      // Vérifier si le MFA est requis après connexion
+      if (user) {
+        const status = await MFAService.getMFAStatus(user.id);
+        setMfaStatus(status);
+        
+        if (status.isEnabled) {
+          setMfaRequired(true);
+          setMfaVerified(false);
+          return { error: null, mfaRequired: true };
+        }
+      }
+      
       return { error: null };
     } catch (error: any) {
       return { error: error.message || 'Erreur de connexion' };
@@ -114,7 +140,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    setMfaRequired(false);
+    setMfaVerified(false);
+    setMfaStatus(null);
     await supabase.auth.signOut();
+  };
+
+  const verifyMFA = async (code: string, backupCode?: string): Promise<boolean> => {
+    if (!user) return false;
+    
+    try {
+      const isValid = await MFAService.verifyMFA(user.id, code, backupCode);
+      if (isValid) {
+        setMfaVerified(true);
+        setMfaRequired(false);
+      }
+      return isValid;
+    } catch (error) {
+      console.error('Erreur vérification MFA:', error);
+      return false;
+    }
+  };
+
+  const checkMFAStatus = async () => {
+    if (!user) return;
+    
+    try {
+      const status = await MFAService.getMFAStatus(user.id);
+      setMfaStatus(status);
+      
+      if (status.isEnabled) {
+        setMfaRequired(true);
+        setMfaVerified(false);
+      }
+    } catch (error) {
+      console.error('Erreur vérification statut MFA:', error);
+    }
+  };
+
+  const requiresMFA = async (): Promise<boolean> => {
+    if (!user) return false;
+    
+    try {
+      const status = await MFAService.getMFAStatus(user.id);
+      setMfaStatus(status);
+      return status.isEnabled && !mfaVerified;
+    } catch (error) {
+      console.error('Erreur vérification MFA requis:', error);
+      return false;
+    }
   };
 
   return (
@@ -124,10 +198,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         loading,
+        mfaRequired,
+        mfaVerified,
+        mfaStatus,
         signIn,
         signUp,
         signOut,
         refreshProfile,
+        verifyMFA,
+        checkMFAStatus,
+        requiresMFA,
       }}
     >
       {children}

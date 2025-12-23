@@ -1,32 +1,40 @@
 import { Tabs } from 'expo-router';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LayoutDashboard, Package, ArrowUpDown } from 'lucide-react-native';
 import { useTheme } from '../../hooks/useTheme';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
+import { StoreIndicator } from '../../components/stores/StoreIndicator';
+import { SyncStatusIndicator } from '../../components/sync/SyncStatusIndicator';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.border,
-          height: Platform.select({ ios: 88, android: 68, default: 70 }),
-          paddingBottom: Platform.select({ ios: 24, android: 12, default: 12 }),
-          paddingTop: 8,
-        },
-      }}
-    >
+    <View style={{ flex: 1 }}>
+      {/* Indicateur de magasin en haut */}
+      <StoreIndicator compact={true} showLocationInfo={true} />
+      
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textSecondary,
+          tabBarStyle: {
+            backgroundColor: colors.card,
+            borderTopColor: colors.border,
+            height: Platform.select({ ios: 88, android: 68, default: 70 }),
+            paddingBottom: Platform.select({ ios: 24, android: 12, default: 12 }),
+            paddingTop: 8,
+            paddingHorizontal: 32,
+            justifyContent: 'space-around',
+          },
+        }}
+      >
       <Tabs.Screen
         name="index"
         options={{
           title: 'Tableau de bord',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="view-dashboard" size={size} color={color} />
+            <LayoutDashboard size={size} color={color} />
           ),
         }}
       />
@@ -35,7 +43,7 @@ export default function TabsLayout() {
         options={{
           title: 'Inventaire',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="package-variant-closed" size={size} color={color} />
+            <Package size={size} color={color} />
           ),
         }}
       />
@@ -44,10 +52,14 @@ export default function TabsLayout() {
         options={{
           title: 'Mouvements',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="swap-vertical" size={size} color={color} />
+            <ArrowUpDown size={size} color={color} />
           ),
         }}
       />
-    </Tabs>
+      </Tabs>
+      
+      {/* Indicateur de synchronisation */}
+      <SyncStatusIndicator position="top-right" size="small" />
+    </View>
   );
 }

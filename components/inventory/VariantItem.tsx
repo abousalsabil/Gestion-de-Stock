@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { AlertTriangle, Package, MapPin, Euro } from 'lucide-react-native';
 import { Variant, Product } from '../../types';
 import { useTheme } from '../../hooks/useTheme';
 import { spacing, borderRadius, typography, shadows } from '../../constants/theme';
@@ -36,14 +36,14 @@ export function VariantItem({ variant, product, onPress }: VariantItemProps) {
         </View>
         {isLowStock && (
           <View style={[styles.badge, { backgroundColor: `${colors.warning}20` }]}>
-            <MaterialCommunityIcons name="alert" size={16} color={colors.warning} />
+            <AlertTriangle size={16} color={colors.warning} />
           </View>
         )}
       </View>
 
       <View style={styles.details}>
         <View style={styles.detailItem}>
-          <MaterialCommunityIcons name="package-variant" size={16} color={colors.textSecondary} />
+          <Package size={16} color={colors.textSecondary} />
           <Text style={[styles.detailText, { color: colors.text }]}>
             {variant.stockQuantity} {getUnitLabel(product.unitType)}
           </Text>
@@ -51,13 +51,13 @@ export function VariantItem({ variant, product, onPress }: VariantItemProps) {
 
         {variant.location && (
           <View style={styles.detailItem}>
-            <MaterialCommunityIcons name="map-marker" size={16} color={colors.textSecondary} />
+            <MapPin size={16} color={colors.textSecondary} />
             <Text style={[styles.detailText, { color: colors.textSecondary }]}>{variant.location}</Text>
           </View>
         )}
 
         <View style={styles.detailItem}>
-          <MaterialCommunityIcons name="currency-eur" size={16} color={colors.textSecondary} />
+          <Euro size={16} color={colors.textSecondary} />
           <Text style={[styles.detailText, { color: colors.text }]}>{variant.unitPrice.toFixed(2)}€</Text>
         </View>
       </View>
@@ -71,51 +71,60 @@ export function VariantItem({ variant, product, onPress }: VariantItemProps) {
 
 const styles = StyleSheet.create({
   container: {
-    padding: spacing.md,
-    borderRadius: borderRadius.md,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderRadius: 14,
     borderWidth: 1,
-    marginBottom: spacing.sm,
+    marginBottom: 16,
+    minHeight: 80,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: spacing.sm,
+    marginBottom: 16,
   },
   titleContainer: {
     flex: 1,
   },
   productName: {
-    ...typography.body,
+    fontSize: 16,
     fontWeight: '600',
+    color: '#0f172a',
     marginBottom: 2,
   },
   variantName: {
-    ...typography.caption,
+    fontSize: 14,
+    fontWeight: '400',
+    color: '#757575',
   },
   badge: {
     width: 32,
     height: 32,
-    borderRadius: borderRadius.sm,
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },
   details: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
-    marginBottom: spacing.xs,
+    gap: 18,
+    marginBottom: 4,
   },
   detailItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 4,
   },
   detailText: {
-    ...typography.caption,
+    fontSize: 14,
+    fontWeight: '400',
+    color: '#0f172a',
   },
   barcode: {
-    ...typography.small,
-    marginTop: spacing.xs,
+    fontSize: 12,
+    fontWeight: '400',
+    marginTop: 4,
+    color: '#757575',
   },
 });
